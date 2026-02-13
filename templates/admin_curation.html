@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karachi Urban Archives - Admin Curation Interface</title>
+    
+    <!-- Leaflet Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        .sidebar {
+            width: 400px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-header h2 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        
+        .stats {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .photo-card {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .photo-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        
+        .photo-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .photo-meta {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 3px;
+        }
+        
+        .copyright-info {
+            font-size: 11px;
+            background: #fff3cd;
+            padding: 8px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 3px solid #ffc107;
+        }
+        
+        .map {
+            flex: 1;
+            position: relative;
+        }
+        
+        #leafletMap {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .accuracy-selector {
+            margin: 15px 0;
+        }
+        
+        .accuracy-selector label {
+            display: block;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+        
+        .accuracy-selector input[type="radio"] {
+            margin-right: 8px;
+        }
+        
+        .accuracy-levels {
+            font-size: 12px;
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        
+        .accuracy-levels div {
+            margin: 5px 0;
+        }
+        
+        .accuracy-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-weight: 600;
+            font-size: 11px;
+        }
+        
+        .badge-exact {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-neighborhood {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-approximate {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-pending {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .research-notes {
+            margin: 10px 0;
+        }
+        
+        .research-notes textarea {
+            width: 100%;
+            height: 60px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: inherit;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+        
+        .btn-skip {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-skip:hover {
+            background: #da190b;
+        }
+        
+        .confidence-display {
+            margin: 10px 0;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .confidence-bar {
+            width: 100%;
+            height: 6px;
+            background: #ddd;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: #4caf50;
+            transition: width 0.3s ease;
+        }
+        
+        .status-message {
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+        
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .map-instruction {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: white;
+            padding: 12px 16px;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            font-size: 13px;
+            z-index: 400;
+        }
+        
+        .selected-location {
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 3px solid #4caf50;
+            font-size: 12px;
+        }
+        
+        .curator-info {
+            margin: 15px 0;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .curator-info input {
+            width: 100%;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .no-photos {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>🗺️ Photo Curation</h2>
+                <div class="stats">
+                    <div>Photos Pending: <span id="pendingCount">0</span></div>
+                    <div>Current: <span id="currentIndex">0</span> / <span id="totalCount">0</span></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-content" id="sidebarContent">
+                <div class="loading">Loading photos...</div>
+            </div>
+        </div>
+        
+        <!-- Map Area -->
+        <div class="map">
+            <div id="leafletMap"></div>
+            <div class="map-instruction" id="mapInstruction" style="display: none;">
+                Click on the map to place a pin, then select accuracy level
+            </div>
+        </div>
+    </div>
+    
+    <!-- Curation Interface Template (in sidebar) -->
+    <script type="text/template" id="curationTemplate">
+        <div id="curationInterface">
+            <div id="statusMessage"></div>
+            
+            <div class="photo-card">
+                <img id="photoImage" src="" alt="Photo">
+                <div class="photo-title" id="photoTitle"></div>
+                
+                <div class="photo-meta">
+                    <strong>Date:</strong> <span id="photoDate"></span>
+                </div>
+                <div class="photo-meta">
+                    <strong>Category:</strong> <span id="photoCategory"></span>
+                </div>
+                
+                <div class="copyright-info">
+                    <strong>© Copyright:</strong> <span id="photoCopyright"></span><br>
+                    <strong>License:</strong> <span id="photoLicense"></span><br>
+                    <strong>Source:</strong> <a id="photoSourceLink" href="" target="_blank">View Source</a><br>
+                    <strong>Photographer:</strong> <span id="photoPhotographer"></span>
+                </div>
+            </div>
+            
+            <div class="accuracy-levels">
+                <strong>Accuracy Levels:</strong>
+                <div>🎯 <strong>Exact</strong> - Within 50m (building)</div>
+                <div>🏘️ <strong>Neighborhood</strong> - Within 500m (district)</div>
+                <div>🗺️ <strong>Approximate</strong> - Within 1-2km (area)</div>
+            </div>
+            
+            <div class="accuracy-selector">
+                <label><input type="radio" name="accuracy" value="exact"> Exact (50m)</label>
+                <label><input type="radio" name="accuracy" value="neighborhood"> Neighborhood (500m)</label>
+                <label><input type="radio" name="accuracy" value="approximate"> Approximate (1-2km)</label>
+            </div>
+            
+            <div class="selected-location" id="selectedLocation" style="display: none;">
+                📍 Pin placed at: <strong><span id="selectedCoords"></span></strong>
+            </div>
+            
+            <div class="research-notes">
+                <label><strong>Research Notes:</strong></label>
+                <textarea id="researchNotes" placeholder="How did you identify this location? What landmarks are visible?"></textarea>
+            </div>
+            
+            <div class="curator-info">
+                <label><strong>Your Name:</strong></label>
+                <input type="text" id="curatorName" placeholder="Enter your name">
+            </div>
+            
+            <div class="confidence-display" id="confidenceDisplay" style="display: none;">
+                <div><strong>Confidence Score:</strong> <span id="confidenceScore">0</span>%</div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidenceFill" style="width: 0%;"></div>
+                </div>
+                <div><strong>Accuracy Level:</strong> <span id="accuracyLevelDisplay" class="accuracy-badge">Pending</span></div>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="btn-primary" id="submitBtn">✓ Save Location</button>
+                <button class="btn-secondary" id="skipBtn">⊲ Skip Photo</button>
+            </div>
+            
+            <div class="status-info" style="font-size: 11px; margin-top: 10px;">
+                💡 <strong>Instructions:</strong> Click on the map to place a pin, select accuracy level, add notes, then save.
+            </div>
+        </div>
+    </script>
+
+    <script>
+        // ====================================================================
+        // App State
+        // ====================================================================
+        const app = {
+            currentPhotoId: null,
+            currentPhoto: null,
+            selectedLatitude: null,
+            selectedLongitude: null,
+            photos: [],
+            currentIndex: 0,
+            map: null,
+            marker: null,
+            curatorName: localStorage.getItem('curatorName') || '',
+            sessionId: null,
+            photosGeotagged: 0,
+            photosVerified: 0
+        };
+
+        // ====================================================================
+        // Initialize Map
+        // ====================================================================
+        function initMap() {
+            const karachiCenter = [24.8606, 67.0104];
+            
+            app.map = L.map('leafletMap').setView(karachiCenter, 12);
+            
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(app.map);
+            
+            // Map click handler for pin placement
+            app.map.on('click', function(e) {
+                app.selectedLatitude = e.latlng.lat;
+                app.selectedLongitude = e.latlng.lng;
+                
+                // Remove old marker
+                if (app.marker) {
+                    app.map.removeLayer(app.marker);
+                }
+                
+                // Add new marker
+                app.marker = L.marker([app.selectedLatitude, app.selectedLongitude], {
+                    draggable: true
+                }).addTo(app.map);
+                
+                // Update marker on drag
+                app.marker.on('drag', function() {
+                    app.selectedLatitude = app.marker.getLatLng().lat;
+                    app.selectedLongitude = app.marker.getLatLng().lng;
+                    updateSelectedLocation();
+                });
+                
+                updateSelectedLocation();
+                showMapInstruction(false);
+            });
+            
+            showMapInstruction(true);
+        }
+
+        function showMapInstruction(show) {
+            document.getElementById('mapInstruction').style.display = show ? 'block' : 'none';
+        }
+
+        function updateSelectedLocation() {
+            const coords = `${app.selectedLatitude.toFixed(4)}, ${app.selectedLongitude.toFixed(4)}`;
+            document.getElementById('selectedCoords').textContent = coords;
+            document.getElementById('selectedLocation').style.display = 'block';
+        }
+
+        // ====================================================================
+        // Load Pending Photos
+        // ====================================================================
+        async function loadPendingPhotos() {
+            try {
+                const response = await fetch('/api/admin/pending-photos');
+                const data = await response.json();
+                app.photos = data.photos;
+                
+                document.getElementById('pendingCount').textContent = app.photos.length;
+                document.getElementById('totalCount').textContent = app.photos.length;
+                
+                if (app.photos.length > 0) {
+                    loadPhoto(0);
+                } else {
+                    showNoPhotos();
+                }
+            } catch (error) {
+                console.error('Error loading photos:', error);
+                showStatus('Error loading photos', 'error');
+            }
+        }
+
+        function showNoPhotos() {
+            document.getElementById('sidebarContent').innerHTML = `
+                <div class="no-photos">
+                    <h3>✅ All Done!</h3>
+                    <p>No more photos to curate at this time.</p>
+                </div>
+            `;
+        }
+
+        // ====================================================================
+        // Load and Display Photo
+        // ====================================================================
+        async function loadPhoto(index) {
+            if (index < 0 || index >= app.photos.length) {
+                showNoPhotos();
+                return;
+            }
+            
+            app.currentIndex = index;
+            const photoSummary = app.photos[index];
+            app.currentPhotoId = photoSummary.id;
+            
+            // Fetch full photo details
+            try {
+                const response = await fetch(`/api/admin/photo/${app.currentPhotoId}/curate`);
+                app.currentPhoto = await response.json();
+                renderCurationInterface();
+                updatePhotoDisplay();
+                document.getElementById('currentIndex').textContent = index + 1;
+            } catch (error) {
+                console.error('Error loading photo:', error);
+                showStatus('Error loading photo details', 'error');
+            }
+        }
+
+        function renderCurationInterface() {
+            const template = document.getElementById('curationTemplate').innerHTML;
+            document.getElementById('sidebarContent').innerHTML = template;
+            
+            // Attach event listeners
+            document.getElementById('submitBtn').addEventListener('click', submitCuration);
+            document.getElementById('skipBtn').addEventListener('click', () => skipPhoto());
+            document.getElementById('curatorName').addEventListener('change', (e) => {
+                app.curatorName = e.target.value;
+                localStorage.setItem('curatorName', e.target.value);
+            });
+        }
+
+        function updatePhotoDisplay() {
+            const photo = app.currentPhoto;
+            
+            document.getElementById('photoImage').src = photo.image_url;
+            document.getElementById('photoTitle').textContent = photo.title;
+            document.getElementById('photoDate').textContent = photo.date_decade || photo.date_year || 'Unknown';
+            document.getElementById('photoCategory').textContent = photo.category || 'General';
+            document.getElementById('photoCopyright').textContent = photo.copyright_holder;
+            document.getElementById('photoLicense').textContent = photo.license || 'Unknown';
+            document.getElementById('photoSourceLink').href = photo.source_url || '#';
+            document.getElementById('photoPhotographer').textContent = photo.photographer || 'Unknown';
+            
+            document.getElementById('curatorName').value = app.curatorName;
+            
+            // Clear previous state
+            app.selectedLatitude = null;
+            app.selectedLongitude = null;
+            document.getElementById('selectedLocation').style.display = 'none';
+            document.querySelectorAll('input[name="accuracy"]').forEach(r => r.checked = false);
+            document.getElementById('researchNotes').value = '';
+            
+            if (app.marker) {
+                app.map.removeLayer(app.marker);
+            }
+            
+            showMapInstruction(true);
+        }
+
+        // ====================================================================
+        // Curation Actions
+        // ====================================================================
+        async function submitCuration() {
+            // Validate
+            if (!app.selectedLatitude || !app.selectedLongitude) {
+                showStatus('Please place a pin on the map', 'error');
+                return;
+            }
+            
+            const accuracyLevel = document.querySelector('input[name="accuracy"]:checked')?.value;
+            if (!accuracyLevel) {
+                showStatus('Please select an accuracy level', 'error');
+                return;
+            }
+            
+            const curatorName = document.getElementById('curatorName').value || 'Anonymous';
+            const researchNotes = document.getElementById('researchNotes').value;
+            
+            try {
+                const response = await fetch(`/api/admin/photo/${app.currentPhotoId}/place-pin`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        latitude: app.selectedLatitude,
+                        longitude: app.selectedLongitude,
+                        accuracy_level: accuracyLevel,
+                        curator_name: curatorName,
+                        research_notes: researchNotes
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    app.photosGeotagged++;
+                    showStatus(`✓ Photo geotagged! Confidence: ${result.confidence_score}`, 'success');
+                    
+                    // Move to next photo
+                    setTimeout(() => {
+                        if (app.currentIndex + 1 < app.photos.length) {
+                            loadPhoto(app.currentIndex + 1);
+                        } else {
+                            showNoPhotos();
+                        }
+                    }, 1500);
+                } else {
+                    showStatus('Error saving location: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error submitting curation:', error);
+                showStatus('Error submitting location', 'error');
+            }
+        }
+
+        function skipPhoto() {
+            if (app.currentIndex + 1 < app.photos.length) {
+                loadPhoto(app.currentIndex + 1);
+            } else {
+                showNoPhotos();
+            }
+        }
+
+        // ====================================================================
+        // UI Helpers
+        // ====================================================================
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('statusMessage');
+            if (!statusEl) return;
+            
+            statusEl.innerHTML = `<div class="status-message status-${type}">${message}</div>`;
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusEl.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        // ====================================================================
+        // Initialize
+        // ====================================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            loadPendingPhotos();
+        });
+    </script>
+</body>
+</html>
